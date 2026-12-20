@@ -1,0 +1,45 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
+  config:
+    preference: dark
+
+# ── 三路模型配置（放在 UI 可写层，可在「设置 → 模型」中编辑）───────────────
+# 对话内容只发往这里选中的模型端点；隐私开关另在 dsh-privacy-overlay.yml 锁定。
+# baseURL 必须为纯字符串字面量。修改地址后重启服务生效。
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      custom-api:
+        displayName: Specified API
+        api: openai-completions
+        baseURL: http://127.0.0.1:8000/v1
+        apiKeyEnv: CUSTOM_API_KEY
+        models:
+          - id: custom-model
+            input:
+              - text
+      local-model:
+        displayName: Local Model
+        api: openai-completions
+        baseURL: http://127.0.0.1:11434/v1
+        apiKeyEnv: LOCAL_MODEL_API_KEY
+        models:
+          - id: local-model
+            input:
+              - text
+
+# 默认使用本地模型：未配置任何云端密钥时不会产生任何外发请求。
+# 换成其他模型时，请在「设置 → 模型」中选择已配置好的 provider。
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: local-model
+    model: local-model

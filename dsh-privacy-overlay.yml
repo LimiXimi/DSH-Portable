@@ -1,0 +1,108 @@
+# DeepSeek Harness 隐私强化覆盖补丁
+# 用法: dsh web --patch /absolute/path/to/dsh-privacy-overlay.yml
+# 该层在所有 profile / home 配置之上应用，启动时用 --dump-config 可核对实际组合。
+
+# ── 1. 遥测与产品埋点：全部关闭 ───────────────────────────────────────────
+- id: session-telemetry-otel
+  disabled: true
+  config:
+    mode: DISABLED
+
+- id: otel
+  disabled: true
+
+- id: product-analytics
+  disabled: true
+
+- id: desktop-product-telemetry
+  disabled: true
+
+# ── 2. 随官方模型请求外带的元数据：全部关闭 ───────────────────────────────
+# 这两项会在官方 DeepSeek 请求体里附带本地会话日志和插件包清单。
+- id: session-log-deepseek
+  config:
+    enabled: false
+
+- id: plugin-package-inventory-deepseek
+  config:
+    enabled: false
+
+# ── 3. 内置联网能力：封死真正的联网出口，但保留本地服务框架 ──────────────
+# 注意：不能禁用 `web` 服务行本身。默认 agent 预设里的 tool-web 工具依赖它，
+# 禁用会导致 "agent-preset/invalid: tool-web waiting for web"，新建会话直接失败。
+# `web` 只是本地工具框架，真正发出网络请求的是下面三个 provider —— 全部禁用。
+- id: tool-web
+  config:
+    search: false
+    fetch: false
+    searchTimeoutMs: 60000
+
+# web / plugin-manager 服务保持启用（本地框架，不直接外发），否则预设无法启动。
+# 联网出口靠下面三个 provider 的禁用来封死：查询词/网页内容不会离开本机。
+- id: web-search-deepseek
+  disabled: true
+
+- id: web-deepseek-api
+  disabled: true
+
+- id: web-fetch-http
+  disabled: true
+
+# ── 4. 账号/导入/插件市场等非模型必需的外联入口 ───────────────────────────
+# 聊天记录导入：会向 harness.deepseek.com 请求导出你在 DeepSeek 平台的历史对话。
+# 与“尽量不上传/不外发资料”的目标冲突，保持禁用。
+- id: deepseek-chat-import
+  disabled: true
+
+# 官方账号登录：保持启用（用户要求可以登录官方账号）。
+# 该服务本身只做三件事，均不包含对话内容：
+#   1) 浏览器跳转 platform.deepseek.com 完成授权，拿到本机保存的 grant；
+#   2) 读取账号资料/余额（platform.deepseek.com 的 /auth-api、/api/v0/users/*）；
+#   3) 只有使用官方 DeepSeek 模型路由（llm-deepseek / llm-deepseek-account）时，
+#      才把当次请求发给 api.deepseek.com —— 由模型选择决定，默认模型仍是 limiximi。
+# 会话日志/插件清单随官方请求外带（session-log-deepseek、plugin-package-inventory-deepseek）
+# 已在上方关闭；遥测与埋点也全部关闭。
+# 注意：不要在此处写 config，沿用 base bundle 的默认配置即可。
+
+# 账号通知轮询：会定时请求 harness.deepseek.com 拉取运营通知，并把“已展示/点击/关闭”
+# 回传给服务端。登录与账号页不依赖它，禁用后只是不再弹官方通知。
+- id: ui-account-notifications
+  disabled: true
+
+# plugin-manager 服务保持启用（本地框架）：默认预设的 tool-plugin-manager 依赖它，
+# 禁用会导致 "agent-preset/invalid ... waiting for pluginManager"。
+# 真正会联网的插件推荐/市场/上游技能入口仍在下方逐项禁用。
+
+- id: tool-plugin-manager
+  disabled: true
+
+- id: plugin-recommendations
+  disabled: true
+
+- id: client-ui-plugin-recommendations
+  disabled: true
+
+- id: creation-recommendations
+  disabled: true
+
+- id: client-ui-creation-recommendations
+  disabled: true
+
+- id: upstream-skills
+  disabled: true
+
+# 电脑操作/屏幕捕获能力默认不需要，且本机缺少原生依赖，整组关闭。
+- id: ui-cua
+  disabled: true
+
+- id: cua-runtime
+  disabled: true
+
+# ── 5. 模型配置不放在本覆盖层 ─────────────────────────────────────────────
+# llm-pi-ai / agent-default-model 的 config 若写在这里（命令行 --patch 或
+# $DSH_HOME/cordis.patch.yml），Web UI 会判定为 "overridden by a home patch or
+# command-line overlay" 并拒绝在界面里编辑/添加模型。
+# 因此三路模型配置放在 UI 可写的 profile 层：
+#   dsh-home/profiles/web/cordis.patch.yml
+# 本文件只保留隐私硬化开关（这些不允许 UI 改动，锁定是预期行为）。
+# 云端官方模型密钥仍在 dsh-home/.env 的 DEEPSEEK_API_KEY。

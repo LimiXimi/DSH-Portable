@@ -1,0 +1,29 @@
+# ===== 隐私数据：绝不提交 =====
+dsh-home/.credentials.yaml
+dsh-home/.anonymous-user-id
+dsh-home/.env
+dsh-home/sessions/
+dsh-home/storages/
+dsh-home/session-trash/
+dsh-home/prune-backups/
+dsh-home/.browser-profile/
+
+# ===== 运行痕迹 =====
+*.log
+*.pid
+*.winpid
+dsh-*.log
+dsh-*.pid
+
+# ===== 大体积运行时（靠安装脚本 / Release 分发，不进 git）=====
+deepseek-harness/
+pnpm-store/
+pnpm-cache/
+tools/
+node_modules/
+
+# ===== 系统 / 编辑器 =====
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
